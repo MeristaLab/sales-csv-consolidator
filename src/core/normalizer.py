@@ -30,7 +30,15 @@ def rename_columns(df):
 
 # バラバラな日付形式を統一
 def normalize_dates(df):
-    df["date"] = pd.to_datetime(df["date"])
+    parsed = pd.to_datetime(df["date"], format="mixed", errors="coerce")
+    invalid = parsed.isna() & df["date"].notna()
+    if invalid.any():
+        first = invalid.to_numpy().nonzero()[0][0]
+        raise ValueError(
+            f"日付として読めない値があります（データ行 {first + 1}）: "
+            f"{df['date'].iloc[first]!r}"
+        )
+    df["date"] = parsed
     return df
 
 # 「備考」のような不要列を削除
